@@ -1,0 +1,141 @@
+%% examen-punts.sty -- Puntuació i taula de qualificacions, en català.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{examen-punts}[2026/08/21 v1.0 Puntuacio en catala]
+
+%% Punts al marge esquerre i entre claudàtors dins del text.
+\pointsinleftmargin
+\bracketedpoints
+
+% La classe `exam' només compta enters i mitjos punts. Fem servir
+% comptadors escalats per conservar fins a quatre xifres decimals, tant en
+% els punts al marge com en les taules de qualificacions i el fitxer auxiliar.
+\makeatletter
+\def\examen@escala@punts{10000}
+\def\examen@punts@aunitats#1{%
+  \fpeval{round((#1)*\examen@escala@punts,0)}%
+}
+\def\examen@unitats@apunts#1{%
+  \fpeval{#1/\examen@escala@punts}%
+}
+
+%% El total per pregunta i les cel·les de la taula surten del fitxer auxiliar,
+%% on el número s'ha de desar amb punt perquè LaTeX el pugui tornar a llegir, i
+%% `exam' els expandeix dins d'un \edef en construir la taula: \num de siunitx
+%% no hi serveix, perquè no és expandible. El canvi el fan, doncs, dos lectors
+%% de tokens purament expandibles, un en cada sentit.
+%%
+%% «2.5» -> «2,5»; «10» es queda com està.
+\def\examen@coma#1.#2\@nil{#1\examen@coma@decimals#2\@nil}
+\def\examen@coma@decimals#1\@nil{\ifx\relax#1\relax\else\examen@coma@retalla#1\fi}
+\def\examen@coma@retalla#1.{,#1}
+
+%% I el sentit invers: «2,5» -> «2.5». La taula va acumulant el seu total amb
+%% els mateixos valors que imprimeix, així que el que surt amb coma hi ha de
+%% poder tornar a entrar.
+\def\examen@punt#1,#2\@nil{#1\examen@punt@decimals#2\@nil}
+\def\examen@punt@decimals#1\@nil{\ifx\relax#1\relax\else\examen@punt@retalla#1\fi}
+\def\examen@punt@retalla#1,{.#1}
+
+%% Expandeix un valor del tot i en treu la coma, si en porta, deixant-lo a
+%% \examen@val perquè el comptador el pugui llegir.
+\def\examen@normalitza#1{%
+  \edef\examen@val{#1}%
+  \edef\examen@val{\expandafter\examen@punt\examen@val,\@nil}%
+}
+
+\renewcommand*\set@hlfcntr[2]{%
+  \global\csname #1@halffalse\endcsname
+  \begingroup
+    \examen@normalitza{#2}%
+    \global\csname c@#1\endcsname\examen@punts@aunitats{\examen@val}\relax
+  \endgroup
+}
+\renewcommand*\copy@hlfcntr[2]{%
+  \global\csname #1@halffalse\endcsname
+  \global\csname c@#1\endcsname\value{#2}\relax
+}
+\renewcommand*\addto@hlfcntr[2]{%
+  \begingroup
+    \examen@normalitza{#2}%
+    \global\advance\csname c@#1\endcsname\examen@punts@aunitats{\examen@val}\relax
+  \endgroup
+}
+\renewcommand*\add@hlfcntrtohlfcntr[2]{%
+  \global\advance\csname c@#1\endcsname\value{#2}\relax
+}
+\renewcommand*\ifhlfcntr@pos[1]{%
+  \ifnum\value{#1}>0\relax
+}
+\renewcommand*\prtaux@hlfcntr[1]{%
+  \examen@unitats@apunts{\value{#1}}%
+}
+% Aquest és l'únic que arriba al document compost, així que passa per \num
+% de siunitx i surt amb coma decimal, com pertoca en català. El seu germà
+% \prtaux@hlfcntr escriu al fitxer auxiliar i ha de continuar sent un número
+% que LaTeX pugui tornar a llegir, per això es queda amb el punt.
+\renewcommand*\prt@hlfcntr[1]{%
+  \num{\examen@unitats@apunts{\value{#1}}}%
+}
+% També evita que el resum que emet `exam' al registre mostri la unitat
+% interna escalada.
+\renewcommand\thenumpoints{%
+  \examen@unitats@apunts{\value{numpoints}}%
+}
+\renewcommand\thenumbonuspoints{%
+  \examen@unitats@apunts{\value{numbonuspoints}}%
+}
+\makeatother
+
+%% `exam' imprimeix als marges el text literal que s'ha escrit a
+%% \question[...] o \part[...], sense passar-lo per cap comptador: per això
+%% \prt@hlfcntr no hi arriba. Redefinim el bloc perquè el número passi per
+%% \num de siunitx i surti amb coma decimal.
+\makeatletter
+\gdef\point@block{[\num{\@points}\pt@name]}
+\gdef\bonuspoint@block{[\num{\@points}\bnspt@name]}
+\makeatother
+
+%% El total per pregunta i les cel·les de la taula de qualificacions surten del
+%% fitxer auxiliar, on el número s'ha de desar amb punt perquè LaTeX el pugui
+%% tornar a llegir, i `exam' els expandeix dins d'un \edef en construir la
+%% taula. Per això no hi serveix \num de siunitx, que no és expandible: l'intent
+%% falla amb «You can't use \let after \the».
+%%
+%% Els valors viuen a \pointsofq@<romans>, i cal expandir dos cops: una per
+%% construir el nom i una per llegir-ne el contingut.
+\makeatletter
+\def\examen@punts@de#1#2{%
+  \@ifundefined{#1\romannumeral #2}{??}%
+    {\expandafter\expandafter\expandafter\examen@coma
+       \csname #1\romannumeral #2\endcsname.\@nil}%
+}
+\def\pointsofquestion#1{\examen@punts@de{pointsofq@}{#1}}
+\def\bonuspointsofquestion#1{\examen@punts@de{bonuspointsofq@}{#1}}
+\def\pointsonpage#1{\examen@punts@de{pointsonpage@}{#1}}
+\def\bonuspointsonpage#1{\examen@punts@de{bonuspointsonpage@}{#1}}
+\makeatother
+
+\pointpoints{punt}{punts}
+\bonuspointpoints{punt}{punts}
+\marginpointname{ p}
+\marginbonuspointname{ p}
+
+\totalformat{\textsc{total}: [\totalpoints\ p]}
+\bonustotalformat{\textsc{total}: [\totalbonuspoints\ p]}
+
+%% Encapçalaments de les taules de qualificació.
+\cvqword{Pregunta}
+\cvpgword{Pàgina}
+\cvpword{Punts}
+\cvbpword{Punts extra}
+\cvsword{Punts obtinguts}
+\cvtword{Total}
+
+%% Taula de qualificacions per preguntes, centrada i al peu de la pàgina.
+\newcommand{\taulaqualificacions}{%
+  \vfill
+  \begin{center}\combinedgradetable[v][questions]\end{center}%
+}
+
+\endinput

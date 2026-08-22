@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+#
+# `latexmk' només llegeix el fitxer de configuració del directori de treball.
+# Aquest hi és perquè els exàmens es puguin compilar des d'aquí.
+do '../latexmkrc';

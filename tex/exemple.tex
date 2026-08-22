@@ -1,0 +1,63 @@
+%% Examen mínim que exercita la classe sencera: un exercici amb apartats, un
+%% amb dues opcions, la taula de qualificacions i el solucionari. Serveix de
+%% prova de la instal·lació de LaTeX i d'exemple de les convencions.
+%%
+%%   latexmk -pdf tex/exemple.tex
+%%
+%% Suma 5 punts, no 10: és mig examen, i és a posta.
+\documentclass{examen}
+\assignatura{fisi}
+\numexamen{9}
+
+\begin{document}
+\identificacio
+
+\begin{preguntes}
+
+%% Amb apartats: els punts van als \part i el \question no en porta, perquè la
+%% classe `exam' sumaria els uns i els altres.
+\question \blocexercici[fisi-2025-j-s1-e1]{Camp gravitatori}
+Enunciat de l'exercici.
+\begin{parts}
+  \part[1.25] Primer apartat.
+  \part[1.25] Segon apartat.
+\end{parts}
+
+%% Amb opcions: els punts van al \question i els apartats es marquen amb
+%% \puntsapartat, que imprimeix sense sumar. Cada opció ha de valer 2,5.
+\question[2.5] \blocexercici{Camp electromagnètic}
+\begin{opcions}
+  \opcio[fisi-2025-j-s1-e2] Enunciat de la primera opció.
+  \begin{parts}
+    \part Primer apartat. \puntsapartat{1.25}
+    \part Segon apartat. \puntsapartat{1.25}
+  \end{parts}
+  \opcio[fisi-2025-s-s1-e2] Enunciat de la segona opció.
+  \begin{parts}
+    \part Primer apartat. \puntsapartat{1.5}
+    \part Segon apartat. \puntsapartat{1}
+  \end{parts}
+\end{opcions}
+
+\end{preguntes}
+
+\begin{solucionari}
+
+\solucio{Camp gravitatori}
+\solucioapartat{a}\pauta{1,25 p}
+Resolució del primer apartat.
+
+\solucioapartat{b}\pauta{1,25 p}
+Resolució del segon apartat.
+
+\solucio{Camp electromagnètic}
+\solucioopcio
+\solucioapartat{a}\pauta{1,25 p} Resolució.
+\solucioapartat{b}\pauta{1,25 p} Resolució.
+
+\solucioopcio
+\solucioapartat{a}\pauta{1,5 p} Resolució.
+\solucioapartat{b}\pauta{1 p} Resolució.
+
+\end{solucionari}
+\end{document}

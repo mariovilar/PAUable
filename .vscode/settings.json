@@ -1,0 +1,55 @@
+{
+    // Cada examen és un document independent: el fitxer obert és la seva pròpia
+    // arrel. Només s'accepten «\\documentclass» i «\\begin{document}».
+    "latex-workshop.latex.rootFile.indicator": "\\documentclass",
+    "latex-workshop.latex.rootFile.useSubFile": false,
+    "latex-workshop.latex.rootFile.doNotPrompt": true,
+    // build/ de l'arrel, també compilant des de exams/. Amb «%DIR%» seria
+    // exams/build/, que no és on el deixa latexmk.
+    "latex-workshop.latex.outDir": "%WORKSPACE_FOLDER%/build",
+    "latex-workshop.latex.autoBuild.run": "never",
+    "latex-workshop.view.pdf.viewer": "tab",
+    "latex-workshop.view.pdf.tab.editorGroup": "right",
+    "latex-workshop.view.pdf.internal.synctex.keybinding": "double-click",
+    "latex-workshop.view.pdf.invert": 1,
+    "latex-workshop.view.pdf.invertMode.enabled": "always",
+    "latex-workshop.synctex.afterBuild.enabled": true,
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "latexmk",
+            "tools": ["latexmk"]
+        },
+        {
+            "name": "latexmk (force)",
+            "tools": ["latexmk-force"]
+        }
+    ],
+    "latex-workshop.latex.tools": [
+        {
+            "name": "latexmk",
+            "command": "latexmk",
+            "args": [
+                "-pdf",
+                "-synctex=1",
+                "-shell-escape",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "%DOC%"
+            ]
+        },
+        {
+            "name": "latexmk-force",
+            "command": "latexmk",
+            "args": [
+                "-g",
+                "-pdf",
+                "-synctex=1",
+                "-shell-escape",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "%DOC%"
+            ]
+        }
+    ],
+    "latex-workshop.linting.chktex.exec.args": ["-q"]
+}

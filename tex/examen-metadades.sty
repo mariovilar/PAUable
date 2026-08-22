@@ -1,0 +1,50 @@
+%% examen-metadades.sty -- Dades de l'examen.
+%%
+%% Cada camp té un comandament per assignar-lo (minúscula) i un altre per
+%% imprimir-lo (majúscula), utilitzable tant al preàmbul com al cos:
+%%
+%%   \assignatura{Física}   ->  \Assignatura
+%%   \numexamen{1}          ->  \NumExamen
+%%   \nivell{...}           ->  \Nivell
+%%   \curs{2025--2026}      ->  \Curs
+%%   \dataexamen{...}       ->  \DataExamen
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{examen-metadades}[2026/08/21 v1.0 Dades de l'examen]
+
+\newcommand*{\examen@newfield}[3]{%
+  \expandafter\newcommand\expandafter*\csname #2\endcsname{#3}%
+  \expandafter\newcommand\expandafter*\csname #1\endcsname[1]{%
+    \expandafter\renewcommand\expandafter*\csname #2\endcsname{##1}}%
+}
+
+%% L'assignatura s'indica amb el mateix codi que fa servir la suite d'scripts
+%% (`fisi', `mate'). D'aquest codi se'n deriven el nom que surt a la capçalera
+%% i el fitxer de temari que carrega \temarioficial.
+\newcommand*{\DeclareAssignatura}[2]{%
+  \expandafter\newcommand\csname examen@assig@#1\endcsname{#2}}
+
+\DeclareAssignatura{fisi}{Física}
+\DeclareAssignatura{mate}{Matemàtiques}
+
+\newcommand*{\CodiAssignatura}{fisi}
+\newcommand*{\Assignatura}{\csname examen@assig@\CodiAssignatura\endcsname}
+\newcommand*{\assignatura}[1]{%
+  \@ifundefined{examen@assig@#1}%
+    {\ClassError{examen}{Codi d'assignatura desconegut: #1}%
+      {Declara'l abans amb \string\DeclareAssignatura. Els codis
+       predefinits son `fisi' i `mate'.}}%
+    {\renewcommand*{\CodiAssignatura}{#1}}}
+\examen@newfield{numexamen}{NumExamen}{1}
+\examen@newfield{nivell}{Nivell}{2n \textsc{Batxillerat}}
+\examen@newfield{curs}{Curs}{}
+\examen@newfield{dataexamen}{DataExamen}{\today}
+
+%% `exam' hereta \title i \date de LaTeX; els mantenim sincronitzats perquè
+%% les metadades del PDF siguin correctes encara que no es faci \maketitle.
+\AtBeginDocument{%
+  \title{Examen \NumExamen\ --- \Assignatura}%
+  \date{\DataExamen}%
+}
+
+\endinput

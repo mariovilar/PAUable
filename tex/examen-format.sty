@@ -1,0 +1,31 @@
+%% examen-format.sty -- Capçaleres, peus de pàgina i caixa de text.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{examen-format}[2026/08/21 v1.0 Capcaleres i caixa de text]
+
+\RequirePackage{examen-metadades}
+
+%% L'indicador el gestiona examen-estructura, que es carrega després; el
+%% declarem aquí perquè el peu el pugui consultar des del primer moment.
+\newif\ifexamen@dinssolucionari \examen@dinssolucionarifalse
+
+%% Capçaleres: assignatura | examen n | data
+\firstpageheader{\textsc{\Assignatura}}{\textit{Examen \NumExamen}}{\DataExamen}
+\runningheader{\textsc{\Assignatura}}{\textit{Examen \NumExamen\, (cont.)}}{\DataExamen}
+
+%% Peus: nivell (i curs, si se n'ha indicat) a la primera pàgina,
+%% paginació a la resta.
+\firstpagefooter{}{\fbox{\Nivell}}{\Curs}
+\runningfooter{}{Pàgina \thepage\ de \numpages}{}
+
+%% Avís de pregunta continuada (sobreescriu el peu esquerre de totes les pàgines,
+%% per això va després de \firstpagefooter i \runningfooter).
+\lfoot{\ifexamen@dinssolucionari\else
+  \ifcontinuation{Pregunta \ContinuedQuestion\ continua\ldots}{}\fi}
+
+\headrule
+
+\addtolength{\headsep}{10pt}
+\addtolength{\textheight}{-10pt}
+
+\endinput

@@ -1,0 +1,43 @@
+# --- Material generat pel flux ---------------------------------------------
+# El corpus i el temari els torna a portar /pau-init; el catàleg i les
+# figures, /pau-rank.
+data/pdfs/
+data/temari/
+data/catalog/
+data/figures/
+exams/*.tex
+
+# --- Sortida de la compilació ----------------------------------------------
+build/
+
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+*.xdv
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# --- Editors i sistema operatiu --------------------------------------------
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

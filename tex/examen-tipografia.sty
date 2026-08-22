@@ -1,0 +1,35 @@
+%% examen-tipografia.sty -- Idioma i fonts.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{examen-tipografia}[2026/08/21 v1.0 Idioma i fonts]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[catalan]{babel}
+
+\RequirePackage{amsmath}          % sempre abans de newtxmath
+\RequirePackage{ebgaramond}
+\RequirePackage[cmintegrals,cmbraces,ebgaramond]{newtxmath}
+
+%% Els PDF de les PAU escriuen la ela geminada amb «ŀ» (U+0140), que T1 no
+%% coneix i que fa petar la compilació. Com que el text es copia dels
+%% enunciats, es declara aquí un cop.
+\DeclareUnicodeCharacter{0140}{l\textperiodcentered}
+\DeclareUnicodeCharacter{013F}{L\textperiodcentered}
+
+\RequirePackage{microtype}
+\RequirePackage{graphicx}         % per inserir imatges
+%% \graphicspath és relatiu al directori de treball, i un examen es compila
+%% tant des de l'arrel com des de exams/: hi van les dues possibilitats. Qui
+%% les troba vingui d'on vingui és el TEXINPUTS que munta el latexmkrc.
+\graphicspath{{data/figures/}{../data/figures/}}
+
+%% Unitats i xifres amb convenció catalana (coma decimal).
+\RequirePackage{siunitx}
+\sisetup{
+  output-decimal-marker = {,},
+  group-separator = {\,},
+  per-mode = symbol,
+  separate-uncertainty = true,
+}
+
+\endinput

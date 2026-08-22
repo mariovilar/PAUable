@@ -1,0 +1,231 @@
+%% examen-estructura.sty -- Entorns d'alt nivell de l'examen.
+%%
+%%   \identificacio            línies per al nom i el grup de l'alumne
+%%   \begin{temari} ... \end   llista de temes que entren a l'examen
+%%   \begin{preguntes} ... \end  enunciats (\question, \part, ...) i, al final,
+%%                             la taula de qualificacions
+%%   \begin{solucionari} ... \end  secció de solucions en pàgina nova; s'omet
+%%                             sencera amb l'opció de classe `nosolucions'
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{examen-estructura}[2026/08/21 v1.0 Estructura de l'examen]
+
+\RequirePackage{examen-metadades}
+\RequirePackage{examen-punts}
+\RequirePackage{comment}
+\RequirePackage{enumitem}
+
+\newcommand{\identificacio}{%
+  \noindent
+  \parbox{.66\textwidth}{Nom i cognoms:~\hrulefill}\hfill
+  \parbox{.30\textwidth}{Grup:~\hrulefill}%
+  \par\vspace{1.5em}%
+}
+
+%% Temari escrit a mà: \begin{temari} \item ... \end{temari}
+\newenvironment{temari}
+  {\section*{Temari}\begin{enumerate}}
+  {\end{enumerate}}
+
+%% Temari oficial de l'assignatura, de data/temari/temari-<codi>.tex: una
+%% llista d'entorns `temaribloc', un per bloc de sabers, que genera `/pau-init'.
+\newenvironment{temaribloc}[1]
+  {\item \textsc{#1}.\ \ignorespaces}
+  {\par}
+
+\newcommand{\temarioficial}{%
+  \section*{Temari}%
+  \begingroup
+    \small
+    \begin{enumerate}[leftmargin=*, itemsep=.4em, topsep=.3em, parsep=0pt]
+      \IfFileExists{temari-\CodiAssignatura.tex}%
+        {\input{temari-\CodiAssignatura}}%
+        {\ClassError{examen}%
+          {No es troba el temari de \CodiAssignatura}%
+          {Executa `python3 scripts/exams.py temari' per generar
+           data/temari/temari-\CodiAssignatura.tex, o treu
+           \string\temarioficial\space de l'examen.}}%
+    \end{enumerate}%
+  \endgroup
+}
+
+%% Puntuació dins d'una resolució. Les pautes oficials la donen de dues
+%% maneres, i cada assignatura fa servir la seva:
+%%
+%%   \pauta{0,5 p}         marca un pas concret, com fan les pautes de física
+%%   \pautacorreccio{...}  bloc final de «Pautes de correcció», com fan les de
+%%                         matemàtiques, que detallen el repartiment en acabar
+%%
+%% No n'hi ha cap tercera, i `exams.py check' ho comprova.
+\newcommand{\pauta}[1]{{\footnotesize\textbf{[#1]}}\ \ignorespaces}
+
+\newcommand{\pautacorreccio}[1]{%
+  \par\medskip
+  {\footnotesize\textbf{Pautes de correcció:}\ #1\par}%
+}
+
+%% Procedència d'un exercici reutilitzat de les PAU, derivada de
+%% l'identificador del catàleg perquè no en pugui divergir:
+%%
+%%   \procedencia{fisi-2023-j-s1-e1}  ->  PAU juny 2023, sèrie 1, exercici 1
+%%
+%% Normalment no es crida directa, sinó com a argument opcional de
+%% \blocexercici o de \opcio, que la col·loquen a la dreta de l'encapçalament.
+
+\ExplSyntaxOn
+\msg_new:nnn { examen } { procedencia-invalida }
+  { L'identificador~ «#1»~ no~ té~ la~ forma~
+    <assig>-<any>-<conv>-s<serie>-e<num>. }
+
+\tl_new:N \l__examen_proc_tl
+
+\NewDocumentCommand \procedencia { m }
+  {
+    \seq_clear:N \l_tmpa_seq
+    \regex_extract_once:nnN
+      { \A \w+ - (\d{4}) - ([js]) - s(\d+) - e(\d+) (?: - [ab] )? \Z }
+      {#1} \l_tmpa_seq
+    \seq_if_empty:NTF \l_tmpa_seq
+      { \msg_warning:nnn { examen } { procedencia-invalida } {#1} }
+      {
+        \tl_set:Nn \l__examen_proc_tl { PAU }
+        \tl_set:Nx \l_tmpa_tl { \seq_item:Nn \l_tmpa_seq { 3 } }
+        \tl_put_right:Nx \l__examen_proc_tl
+          {
+            \c_space_tl
+            \str_case:Vn \l_tmpa_tl { { j } { juny } { s } { setembre } }
+            \c_space_tl \seq_item:Nn \l_tmpa_seq { 2 } ,
+            \c_space_tl sèrie \c_space_tl \seq_item:Nn \l_tmpa_seq { 4 } ,
+            \c_space_tl exercici \c_space_tl \seq_item:Nn \l_tmpa_seq { 5 }
+          }
+        { \footnotesize \itshape \tl_use:N \l__examen_proc_tl }
+      }
+  }
+\ExplSyntaxOff
+
+%% Etiqueta del bloc de sabers al capdamunt d'un exercici, com als exàmens
+%% oficials des del 2025 («Exercici 2. Camps electromagnètics»). Amb
+%% l'argument opcional hi afegeix la procedència, alineada a la dreta:
+%%
+%%   \blocexercici[fisi-2023-j-s1-e1]{Camp gravitatori}
+\NewDocumentCommand \blocexercici { o m }
+  {\textsc{#2}\IfValueT{#1}{\nobreak\hfill\procedencia{#1}}%
+   \par\nobreak\smallskip\noindent\ignorespaces}
+
+%% Apartat que ve d'un altre bloc de sabers, dins d'un exercici: el tercer de
+%% matemàtiques són 1,5 punts de probabilitat i 1 d'un altre bloc. Va dins del
+%% \part, davant del seu enunciat:
+%%
+%%   \part[1] \apartatbloc[mate-2023-j-s1-e1]{Anàlisi} Considereu la funció...
+\NewDocumentCommand \apartatbloc { o m }
+  {\textit{\small #2}\IfValueT{#1}{\nobreak\hfill\procedencia{#1}}%
+   \par\nobreak\smallskip\noindent\ignorespaces}
+
+%% Exercicis amb dues opcions a triar.
+%%
+%%   \question[2.5] Enunciat comú, si n'hi ha.
+%%   \begin{opcions}
+%%     \opcio  Enunciat de la primera opció.
+%%     \begin{parts}\part Apartat. \puntsapartat{1.25}\end{parts}
+%%     \opcio  Enunciat de la segona.
+%%     ...
+%%   \end{opcions}
+%%
+%% Els punts els porta el \question: dins d'una opció els apartats es marquen
+%% amb \puntsapartat, que imprimeix la puntuació sense sumar-la. Si els \part
+%% de les dues opcions comptessin, l'examen sumaria 12,5 en comptes de 10.
+
+\newcounter{examen@opcio}
+\newcommand{\opcionsintro}{Escolliu una de les dues opcions:}
+
+\newenvironment{opcions}
+  {\par\medskip\noindent\opcionsintro\par\setcounter{examen@opcio}{0}%
+   %% Les dues opcions tenen apartats (a), (b), i `exam' els etiqueta amb
+   %% `part@<pregunta>@<apartat>', de manera que xoquen entre elles. Aquests
+   %% apartats no es referencien mai, així que dins de les opcions no se'n
+   %% genera etiqueta. El grup de l'entorn restaura \label en sortir.
+   \let\label\@gobble}
+  {\par}
+
+\NewDocumentCommand \opcio { o }
+  {%
+  \par\medskip
+  \stepcounter{examen@opcio}%
+  \noindent\textbf{Opció \Alph{examen@opcio}}%
+  \IfValueT{#1}{\nobreak\hfill\procedencia{#1}}%
+  \par\nobreak\smallskip
+  \noindent\ignorespaces
+}
+
+\newcommand{\puntsapartat}[1]{%
+  \nobreak\par\nobreak
+  {\footnotesize[\num{#1} \ifdim #1pt=1pt punt\else punts\fi]}%
+  \par
+}
+
+%% Cada pregunta es tanca sola: `\droptotalpoints' i un salt de pàgina abans
+%% de la següent. El salt va *abans* i no després de cada una: si anés després,
+%% l'última en generaria un de sobrer i la taula de qualificacions quedaria en
+%% una pàgina sola.
+\newif\ifexamen@preguntaoberta
+
+\newcommand{\examen@tancapregunta}{%
+  \ifexamen@preguntaoberta\droptotalpoints\fi
+}
+
+\newenvironment{preguntes}
+  {\section*{Preguntes}%
+   \examen@preguntaobertafalse
+   %% `exam' només defineix \question dins de l'entorn `questions', així que
+   %% l'embolcall s'ha de fer després d'obrir-lo, no abans.
+   \questions
+   \let\examen@quest\question
+   \renewcommand{\question}{%
+     \ifexamen@preguntaoberta\droptotalpoints\newpage\fi
+     \examen@preguntaobertatrue
+     \examen@quest}}
+  {\examen@tancapregunta\endquestions\ifexamen@taula\taulaqualificacions\fi}
+
+%% Estructura del solucionari. Els comptadors els porta la classe, de manera
+%% que el solucionari no pot dir «Exercici 3» on l'enunciat en diu 4; \solucio
+%% reinicia el d'opcions.
+%%
+%%   \solucio{Camp gravitatori}   ->  Exercici 1. Camp gravitatori
+%%   \solucioopcio                ->  Opció A
+%%   \solucioapartat{a}           ->  a)
+%%   \pauta{0,5 p}                ->  [0,5 p] al començament del pas
+\newcounter{examen@solucio}
+\newcounter{examen@solopcio}
+
+\newcommand{\solucio}[1]{%
+  \stepcounter{examen@solucio}%
+  \setcounter{examen@solopcio}{0}%
+  \subsection*{Exercici \theexamen@solucio. #1}%
+}
+
+\newcommand{\solucioopcio}{%
+  \stepcounter{examen@solopcio}%
+  \paragraph{Opció \Alph{examen@solopcio}.}%
+}
+
+\newcommand{\solucioapartat}[1]{\paragraph{#1)}}
+
+%% Amb `solucions' l'entorn és transparent (el contingut es compon
+%% normalment); amb `nosolucions' el paquet `comment' se'l menja sencer.
+%% Dins del solucionari no hi ha preguntes, així que el peu no ha d'anunciar
+%% que cap pregunta continua. `\noquestionsonthispage' només val per a la
+%% pàgina on s'emet; amb un indicador global el peu queda net a totes.
+\ifexamen@solucions
+  \newenvironment{solucionari}
+    {\newpage\global\examen@dinssolucionaritrue
+     \noquestionsonthispage\section*{Solucions}}
+    {}%
+%% L'indicador no es desactiva en tancar l'entorn: la darrera pàgina es compon
+%% al final del document, quan l'entorn ja s'ha tancat, i si el desactivéssim
+%% aquell full recuperaria el peu de «pregunta que continua». El solucionari
+%% va sempre al final, així que deixar-lo actiu és el comportament correcte.
+\else
+  \excludecomment{solucionari}
+\fi
+
+\endinput
